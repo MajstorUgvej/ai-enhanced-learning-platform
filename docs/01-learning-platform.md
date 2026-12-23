@@ -791,7 +791,7 @@ The two complex screens are **Take assessment** and **Review by question**. The 
    - the answer already has an active suggestion, or is no longer `ai_pending` (idempotency: SQS can deliver a message twice).
 5. Otherwise it loads the answer, question and rubric, builds an anonymized prompt and calls Bedrock. **Every Bedrock call increments the answer's `ai_attempts` counter in the database** (E2), committed before the call.
 6. A valid response is validated (§14.4) and stored as a `GradeSuggestion`; the answer gets its review route (§5.6, step 3) and the message is deleted. Invalid output or a temporary error is retried with backoff **only while `ai_attempts` < 3**. At 3 attempts the answer goes to **manual grading** and the message is deleted. This caps the cost at **3 Bedrock calls per answer**, no matter how many times SQS delivers the message.
-7. **SQS redelivery and the dead-letter queue (DLQ) only cover crashes** (e.g. a pod killed in the middle of a call). After a few failed deliveries, SQS moves the message to the DLQ, which is kept for debugging. The scheduler's `recover_stuck_answers` job (E3) moves any answer that has been `ai_pending` for more than ~15 minutes to manual grading, so grading always finishes.
+7. **SQS redelivery and the dead-letter queue (DLQ) only cover crashes** (e.g. a pod killed in the middle of a call). After 3 failed deliveries, SQS moves the message to the DLQ, which is kept for debugging. The scheduler's `recover_stuck_answers` job (E3) moves any answer that has been `ai_pending` for more than ~15 minutes to manual grading, so grading always finishes.
 8. The scheduler's `finish_grading` job (E3) moves the assessment from `GRADING` to `IN_REVIEW` once no answers are `ai_pending`, and reviewers are notified. (Leaving this to "the worker that finishes the last answer" would be a race condition between workers.)
 
 **Sending failed answers back to the AI.** While the assessment is `IN_REVIEW`, a teacher can send answers in _manual grading_ back once: their `ai_attempts` counter is reset, the send-back is recorded on the answer (so it can't happen twice), and one message per answer is queued again.
@@ -802,7 +802,7 @@ The two complex screens are **Take assessment** and **Review by question**. The 
 2. The worker splits the request into **chunks of about 5 questions per Bedrock call** (e.g. 20 questions = 4 calls). Each chunk is validated on its own (rubric rules, citation present, topic from the list); valid drafts are stored as `draft` questions with source `ai`, and a failed chunk is retried within its attempt limit (at most 3 calls per chunk). Long outputs are where JSON breaks most often, so small chunks mean a bad answer costs 5 drafts, not 20.
 3. The job records how many drafts were requested and created. The teacher is notified and reviews the drafts.
 
-**Queues and visibility timeouts.** While a worker processes a message, SQS hides it for the _visibility timeout_; if processing takes longer, another worker gets the same message. Grading and the longer jobs (question generation, text extraction) therefore use **separate queues**, each with its own DLQ and a timeout longer than its worst-case processing time: about **3 minutes** for grading (3 attempts + backoff + Bedrock latency), and longer for generation.
+**Queues and visibility timeouts.** While a worker processes a message, SQS hides it for the _visibility timeout_; if processing takes longer, another worker gets the same message. Grading and the longer jobs (question generation, text extraction) therefore use **separate queues** (`grading` and `jobs`), each with its own DLQ (`grading-dlq` and `jobs-dlq`) and a timeout longer than its worst-case processing time: **3 minutes** for `grading` (3 attempts + backoff + Bedrock latency) and **15 minutes** for `jobs`.
 
 **Design rule:** HTTP requests never wait for the AI. AI calls take seconds and can fail, so they always run asynchronously.
 
@@ -1073,6 +1073,7 @@ ai-enhanced-learning-platform/
 │   └── ephemeral/                # applied every work session, destroyed every night (VPC, EKS, RDS, ...)
 ├── deploy/helm/platform/         # app chart + values-local.yaml (kind) + values-aws.yaml (EKS)
 ├── docker-compose.yml            # local development (§17)
+├── elasticmq.conf                # local queues, used by docker-compose.yml
 ├── .github/workflows/
 │   ├── ci.yml
 │   ├── deploy.yml
@@ -1157,7 +1158,7 @@ apps/<app>/
 ### 16.6 Documentation and root tooling
 
 - **`docs/adr/`**: one Architecture Decision Record (context, options, decision, consequences) for each of the ~10–12 big decisions of the technical review (G8). They double as the thesis chapter on design decisions.
-- **`Makefile`**: `make setup` (connects pre-commit to Git, once per PC), `make dev`, `make test`, `make lint`, `make schema`, `make migrate`, `make seed`.
+- **`Makefile`**: `make setup` (connects pre-commit to Git, once per PC), `make up`, `make down`, `make dev`, `make test`, `make lint`, `make schema`, `make migrate`, `make seed`.
 - **`.pre-commit-config.yaml`**: before every commit, ruff, **gitleaks** (secret scanner) and five small checks run: trailing spaces, newline at the end of a file, valid YAML, merge conflict markers, files over 1 MB (G9).
 - **`.env.example`**: every environment variable with safe example values; the real `.env` is git-ignored.
 
@@ -1248,7 +1249,7 @@ apps/<app>/
 
 | Service             | Daily local development                                                                                                                                                                                                      |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **PostgreSQL**      | Local container (docker-compose)                                                                                                                                                                                             |
+| **PostgreSQL**      | Local container (docker-compose). **PostgreSQL 18** everywhere: local, CI and RDS                                                                                                                                            |
 | **SQS**             | **ElasticMQ** (SQS-compatible, with a web UI showing messages and DLQs) at the start; real dev queues remain an option later                                                                                                 |
 | **S3**              | **A real dev bucket** (costs cents; pre-signed browser uploads and CORS behave exactly as in production)                                                                                                                     |
 | **Cognito (login)** | **mock-oauth2-server** (a real local OIDC provider) for daily work and quick role switching, **and a real Cognito dev user pool**; the same frontend and backend code, switched by one environment variable (the issuer URL) |
@@ -1261,10 +1262,10 @@ apps/<app>/
 
 ### 17.3 Running the app (H4)
 
-- **docker-compose runs only the infrastructure:** PostgreSQL, ElasticMQ (+ UI), mock-oauth2-server, Mailpit.
+- **docker-compose runs only the infrastructure:** PostgreSQL, ElasticMQ (+ UI), mock-oauth2-server, Mailpit. Image versions are exact, never `latest`; ports are open only on `127.0.0.1`; only PostgreSQL keeps its data after `make down`.
 - **The application runs natively in WSL:** Django with `uv`, Vite with `npm`. The VS Code debugger works directly, and there are no image rebuilds.
 - **Two commands:**
-  - `make up`: `docker compose up -d` (infrastructure),
+  - `make up`: `docker compose up -d --wait` (infrastructure; returns when it is ready; `make down` stops it),
   - `make dev`: runs api, worker, scheduler (loop) and Vite together with **honcho** from a `Procfile`, with one combined log.
 - **Vite's dev proxy** forwards `/api` to Django, so locally (as in the cloud, §14.1) the browser talks to a single origin and no CORS configuration is needed.
 - The real Docker image is built in CI on every push and runs in `kind` (milestone M7, §19.2); daily work optimizes for speed, `kind` and CI for realism.
@@ -1273,8 +1274,8 @@ apps/<app>/
 Windows browser ──► localhost:5173 (Vite) ── /api ──► localhost:8000 (Django runserver)
 WSL2:
   your code (uv / npm, natively):  api · worker · scheduler --loop · Vite
-  docker compose (infrastructure): PostgreSQL :5432 · ElasticMQ :9324 (+ UI)
-                                   mock-oauth2-server :8080 · Mailpit :8025
+  docker compose (infrastructure): PostgreSQL :5432 · ElasticMQ :9324 (UI :3000)
+                                   mock-oauth2-server :8080 · Mailpit :8025 (SMTP :1025)
   real AWS (dev):                  S3 dev bucket · Cognito dev pool · Bedrock (on demand)
 ```
 

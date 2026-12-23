@@ -23,9 +23,23 @@ Works on Ubuntu (including WSL2) and Linux Mint. On Windows, run everything insi
    nvm install
    uv tool install pre-commit
    make setup
+   cp .env.example .env
    ```
 
 Run `make` to see all commands.
+
+## Local services
+
+`make up` starts everything the app depends on, in Docker. `make down` stops it.
+
+| Service | Address | Stands in for |
+| --- | --- | --- |
+| PostgreSQL | `localhost:5432` | Amazon RDS |
+| ElasticMQ (queues) | `localhost:9324`, web UI at <http://localhost:3000> | Amazon SQS |
+| mock-oauth2-server (login) | <http://localhost:8080/default/debugger> (test page) | Amazon Cognito |
+| Mailpit (email) | `localhost:1025` (SMTP), inbox at <http://localhost:8025> | Amazon SES |
+
+`make down` keeps the database but deletes queue messages and emails. To erase the database too, run `docker compose down -v`.
 
 ## Documentation
 

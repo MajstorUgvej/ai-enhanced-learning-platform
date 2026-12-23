@@ -1,11 +1,17 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint
+.PHONY: help setup up down lint
 
 help: ## Show all commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
 
 setup: ## Connect the checks to Git (once per PC)
 	pre-commit install
+
+up: ## Start the local services and wait until they are ready
+	docker compose up -d --wait
+
+down: ## Stop the local services (keeps the database)
+	docker compose down
 
 lint: ## Run the checks on all files
 	pre-commit run --all-files
