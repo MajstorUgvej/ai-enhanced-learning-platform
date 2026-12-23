@@ -1,0 +1,21 @@
+# Local development only: the services the app depends on. The app itself runs outside Docker.
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Run "cp .env.example .env" first}
+      POSTGRES_USER: ${POSTGRES_USER:?Run "cp .env.example .env" first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run "cp .env.example .env" first}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # $$ passes a single $ to the container
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
