@@ -1082,6 +1082,7 @@ ai-enhanced-learning-platform/
 │   └── adr/                      # architecture decision records
 ├── CHANGELOG.md                  # user-facing changes, Keep a Changelog + SemVer (§16.7)
 ├── LICENSE                       # MIT
+├── setup.sh                      # prepares a new PC: tools, commit checks, .env (§16.6)
 ├── Makefile                      # make setup / dev / test / lint / schema / migrate / seed
 ├── .pre-commit-config.yaml       # ruff, gitleaks and small file checks before every commit
 ├── .python-version, .nvmrc       # Python and Node.js versions (§17.1)
@@ -1158,6 +1159,7 @@ apps/<app>/
 ### 16.6 Documentation and root tooling
 
 - **`docs/adr/`**: one Architecture Decision Record (context, options, decision, consequences) for each of the ~10–12 big decisions of the technical review (G8). They double as the thesis chapter on design decisions.
+- **`setup.sh`**: prepares a new PC (Ubuntu, also in WSL, or Linux Mint): installs the tools, runs `make setup`, creates `.env` if it is missing. It only checks Docker and doesn't install it. Every new tool the project needs is added here.
 - **`Makefile`**: `make setup` (connects pre-commit to Git, once per PC), `make up`, `make down`, `make dev`, `make test`, `make lint`, `make schema`, `make migrate`, `make seed`.
 - **`.pre-commit-config.yaml`**: before every commit, ruff, **gitleaks** (secret scanner) and five small checks run: trailing spaces, newline at the end of a file, valid YAML, merge conflict markers, files over 1 MB (G9).
 - **`.env.example`**: every environment variable with safe example values; the real `.env` is git-ignored.
