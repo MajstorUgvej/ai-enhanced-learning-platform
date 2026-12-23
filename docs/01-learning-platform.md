@@ -1166,7 +1166,7 @@ apps/<app>/
 
 ### 16.6 Documentation and root tooling
 
-- **`docs/adr/`**: one Architecture Decision Record (context, options, decision, consequences) for each of the ~10–12 big decisions of the technical review (G8). They double as the thesis chapter on design decisions.
+- **`docs/adr/`**: one Architecture Decision Record (context, options, decision, consequences) for each of the ~10–12 big decisions (G8). They are chosen and written at the end of each milestone, before its release (23 December 2026), and must be understandable without this specification. They double as the thesis chapter on design decisions.
 - **`setup.sh`**: prepares a new PC (Ubuntu, also in WSL, or Linux Mint): installs the tools and the backend packages, runs `make setup`, creates `.env` if it is missing and otherwise names the variables it lacks. It only checks Docker and doesn't install it. Every new tool the project needs is added here.
 - **`Makefile`**: `make setup` (connects pre-commit to Git, once per PC), `make up`, `make down`, `make dev`, `make test`, `make lint`, `make schema`, `make migrate`, `make seed`.
 - **`.pre-commit-config.yaml`**: before every commit, ruff, **gitleaks** (secret scanner) and five small checks run: trailing spaces, newline at the end of a file, valid YAML, merge conflict markers, files over 1 MB (G9).
@@ -1465,7 +1465,9 @@ The Terraform split (§16.4) is assigned as follows:
 ### 18.9 Demo strategy and decisions (I9)
 
 - A **2–3 minute demo video**: a teacher generates questions from a lecture, a student takes a test, the AI grades it, the teacher reviews it, and pods autoscale during a deadline spike.
-- A **README** with the architecture diagram, screenshots, load test results and the cost section.
+- A **README** in two parts (23 December 2026):
+  - **"Try the demo"**, first, mostly for employers. After M6: the video and screenshots. After M8: a contact for requesting a live demo at an agreed time, because the cloud environment isn't always on. Visitors get ready teacher and student accounts with sample data; passwords are sent in the reply, never written in the README, and the Admin account isn't shared.
+  - **"For developers"**: setup, architecture diagram, load test results and the cost section.
 - For the defense: the video and a **fresh deployment on the morning of the defense** (~25 minutes, ~$1). There is **no always-on demo environment** (on Free plan eligible instance types, 2–3 weeks around the clock would cost ~$35–50 in credits).
 
 **Technical review decisions (15 December 2026)**
@@ -1523,7 +1525,7 @@ These facts could not be confirmed from documentation alone. Check them right af
 
 - **CI from M0** (lint, tests on PostgreSQL, OpenAPI/client drift check, `makemigrations --check`, changelog check, gitleaks, Docker image build). Only **CD** (deploying to EKS) waits for M8.
 - **Releases** (§16.7): a merge into `main` creates a new version **only when `[Unreleased]` has entries** (J7). Milestones without user-facing changes (M7, M8) don't bump the version.
-- ADRs are written when a decision is made, not at the end; a short weekly note of what was built and learned makes the thesis easier to write.
+- ADRs are written at the end of each milestone (§16.6); a short weekly note of what was built and learned makes the thesis easier to write.
 
 ### 19.2 Milestones
 

@@ -1,6 +1,12 @@
 # ai-enhanced-learning-platform
 
-## Setup
+A learning platform for university courses with open-question tests. AI drafts questions from the course material and suggests a grade with feedback for every answer. Teachers approve everything before students see it.
+
+**Status:** in development.
+
+## For developers
+
+### Setup
 
 The setup script is for Linux (Ubuntu and Linux Mint). On Windows, run it in a WSL Ubuntu terminal and keep the code in the Linux file system, not under `/mnt/c`.
 
@@ -28,13 +34,13 @@ After pulling new code, run `./setup.sh` and `make migrate` again. The script na
 
 Run `make` to see all commands.
 
-## Running the app
+### Running the app
 
 With the services running (`make up`), `make dev` starts Django. The admin panel is at <http://localhost:8000/admin/>; log in with your Admin email and password.
 
 `make test` runs the backend tests on a separate temporary database.
 
-## Local services
+### Local services
 
 `make up` starts everything the app depends on, in Docker. `make down` stops it.
 
@@ -47,7 +53,7 @@ With the services running (`make up`), `make dev` starts Django. The admin panel
 
 `make down` keeps the database but deletes queue messages and emails. To erase the database too, run `docker compose down -v`; then repeat step 3 of the setup.
 
-## Documentation
+### Documentation
 
 - [Business rules](docs/business-rules.md): what the platform does, who may do what.
 - [Changelog](CHANGELOG.md)

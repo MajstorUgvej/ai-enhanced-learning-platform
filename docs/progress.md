@@ -12,4 +12,5 @@
 - [ ] **8. React app foundation:** create the frontend and connect it to Django through a generated, typed API client.
 - [ ] **9. Login with the local server:** build the full login, first in Django, then in React.
 - [ ] **10. Login with real Cognito:** prove that the same code works with the real login service by changing only configuration.
-- [ ] **11. Screen sketches and release 0.1.0:** sketch the main screens before M1, then close the milestone with the first release.
+- [ ] **11. Architecture decision records:** choose the few M0 decisions that matter most, and write an ADR for each that can be understood on its own.
+- [ ] **12. Screen sketches and release 0.1.0:** sketch the main screens before M1, then close the milestone with the first release.
