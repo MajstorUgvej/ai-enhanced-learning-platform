@@ -75,4 +75,4 @@ else
 Then run this script again."
 fi
 
-step "Done. Open a new terminal, then run: make up"
+step "Done. Open a new terminal, then run: make up, then make migrate"
