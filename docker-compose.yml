@@ -23,7 +23,7 @@ services:
     ports:
       - "127.0.0.1:9324:9324"
     volumes:
-      - ./docker/elasticmq.conf:/opt/elasticmq.conf:ro
+      - ./elasticmq.conf:/opt/elasticmq.conf:ro
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9324/health"]
       interval: 5s
