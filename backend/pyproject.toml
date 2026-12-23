@@ -9,9 +9,19 @@ dependencies = [
     "psycopg[binary]>=3.3,<4",
 ]
 
+[dependency-groups]
+dev = [
+    "pytest>=9.2,<10",
+    "pytest-django>=4.14,<5",
+]
+
 [tool.uv]
 # An application, not a library to install
 package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.local"
+testpaths = ["apps"]
 
 [tool.ruff]
 line-length = 100

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down migrate lint
+.PHONY: help setup up down migrate test lint
 
 help: ## Show all commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -15,6 +15,9 @@ down: ## Stop the local services (keeps the database)
 
 migrate: ## Update the database tables
 	cd backend && uv run python manage.py migrate
+
+test: ## Run the backend tests (needs make up)
+	cd backend && uv run pytest
 
 lint: ## Run the checks on all files
 	pre-commit run --all-files
