@@ -32,6 +32,9 @@ export PATH="$HOME/.local/bin:$PATH"
 command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
 uv python install
 
+step "Backend packages"
+uv sync --project backend --locked
+
 step "nvm and Node.js $(cat .nvmrc)"
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 if [ ! -s "$NVM_DIR/nvm.sh" ]; then
@@ -50,6 +53,9 @@ make setup
 step "Settings"
 if [ -f .env ]; then
   echo ".env already exists, not changed"
+  while IFS='=' read -r name _; do
+    grep -q "^$name=" .env || echo "Missing in .env: $name (copy the line from .env.example)"
+  done < <(grep -E '^[A-Z0-9_]+=' .env.example)
 else
   cp .env.example .env
   echo "Created .env from .env.example"
@@ -69,4 +75,4 @@ else
 Then run this script again."
 fi
 
-step "Done. Open a new terminal, then run: make up"
+step "Done. Open a new terminal, then run: make up, then make migrate"

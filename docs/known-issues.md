@@ -34,6 +34,7 @@ Missing IAM roles for the AWS Load Balancer Controller, KEDA and the log shipper
 EKS control-plane log group can reappear after terraform destroy and break the next apply. Suggestion: turn control-plane logging off.
 seed_demo refuses to run in production, but must run on EKS, which uses production settings. Suggestion: an ALLOW_DEMO_SEED variable, off by default.
 SES sandbox rejects the seeded students' addresses. Suggestion: use SES mailbox simulator addresses.
+HTTPS settings are missing (decided on 23 December 2026: add them in M8, together with CloudFront). In prod.py: secure cookies and CSRF_TRUSTED_ORIGINS, without which the admin login fails behind CloudFront. In CloudFront: HSTS and the redirect to HTTPS. Not in Django, because it sees only plain HTTP: it would never send HSTS, and its redirect would loop.
 Day-1 check 8 (ALB free trial, §18.10) can't be done on day 1. Suggestion: do it after the first cloud session.
 When the specification is deleted
 It says London is in the EU. It isn't, so don't copy that anywhere.

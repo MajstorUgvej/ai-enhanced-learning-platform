@@ -1,6 +1,12 @@
 # ai-enhanced-learning-platform
 
-## Setup
+A learning platform for university courses with open-question tests. AI drafts questions from the course material and suggests a grade with feedback for every answer. Teachers approve everything before students see it.
+
+**Status:** in development.
+
+## For developers
+
+### Setup
 
 The setup script is for Linux (Ubuntu and Linux Mint). On Windows, run it in a WSL Ubuntu terminal and keep the code in the Linux file system, not under `/mnt/c`.
 
@@ -14,13 +20,27 @@ The setup script is for Linux (Ubuntu and Linux Mint). On Windows, run it in a W
    ./setup.sh
    ```
 
-3. Open a new terminal in the project folder and run `make up`.
+3. Open a new terminal in the project folder, then start the services, create the database tables and create your Admin account:
 
-The script installs the tools, connects the commit checks to Git, creates `.env` and checks that Docker works. It is safe to run again: it skips what is already there.
+   ```bash
+   make up
+   make migrate
+   (cd backend && uv run python manage.py createsuperuser)
+   ```
+
+The script installs the tools and the backend packages, connects the commit checks to Git, creates `.env` and checks that Docker works. It is safe to run again: it skips what is already there.
+
+After pulling new code, run `./setup.sh` and `make migrate` again. The script names any variables your `.env` is missing.
 
 Run `make` to see all commands.
 
-## Local services
+### Running the app
+
+With the services running (`make up`), `make dev` starts Django. The admin panel is at <http://localhost:8000/admin/>; log in with your Admin email and password.
+
+`make test` runs the backend tests on a separate temporary database.
+
+### Local services
 
 `make up` starts everything the app depends on, in Docker. `make down` stops it.
 
@@ -31,9 +51,9 @@ Run `make` to see all commands.
 | mock-oauth2-server (login) | <http://localhost:8080/default/debugger> (test page) | Amazon Cognito |
 | Mailpit (email) | `localhost:1025` (SMTP), inbox at <http://localhost:8025> | Amazon SES |
 
-`make down` keeps the database but deletes queue messages and emails. To erase the database too, run `docker compose down -v`.
+`make down` keeps the database but deletes queue messages and emails. To erase the database too, run `docker compose down -v`; then repeat step 3 of the setup.
 
-## Documentation
+### Documentation
 
 - [Business rules](docs/business-rules.md): what the platform does, who may do what.
 - [Changelog](CHANGELOG.md)

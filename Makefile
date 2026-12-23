@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down lint
+.PHONY: help setup up down dev migrate test lint
 
 help: ## Show all commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -12,6 +12,15 @@ up: ## Start the local services and wait until they are ready
 
 down: ## Stop the local services (keeps the database)
 	docker compose down
+
+dev: ## Start the app at http://localhost:8000 (needs make up)
+	cd backend && uv run python manage.py runserver
+
+migrate: ## Update the database tables
+	cd backend && uv run python manage.py migrate
+
+test: ## Run the backend tests (needs make up)
+	cd backend && uv run pytest
 
 lint: ## Run the checks on all files
 	pre-commit run --all-files

@@ -57,6 +57,10 @@
 
 - There is **no self-registration**. The app only offers login and logout. **Every account is created by the Admin.**
 - Accounts are **never deleted**, only **deactivated** `[D2.7]`. A deactivated user cannot log in, and all their data and past decisions are kept.
+- A **student** or **TA** can have an **index** (student index number, e.g. `RA122021`):
+  - it is optional, and no two accounts can have the same one,
+  - it contains only letters A–Z and digits, and letters are always uppercase,
+  - it is part of the student's identity, so it is hidden during anonymous grading and never sent to the AI.
 
 ### 2.2 Account types
 
@@ -72,7 +76,7 @@ Every account has exactly one type: **Admin**, **Student**, **TA** or **Teacher*
 
 **The Student ↔ TA ↔ Teacher ladder** `[D2.7]`
 
-- Upgrades go one step at a time: **Student → TA → Teacher**. Skipping a step (Student → Teacher) is not allowed.
+- Upgrades go one step at a time: **Student → TA → Teacher**. Skipping a step (Student → Teacher) is not allowed. A student who becomes a TA **keeps** the index, because a TA can also be a master's student. A TA who becomes a teacher **loses** it.
 - Downgrades go one step at a time: **Teacher → TA → Student**.
 - A downgrade is allowed only if the person does not currently hold a course role above the new account type. Those enrollments must be removed first. Because of the "last teacher" rule (§4.4), the only teacher of an active course cannot be downgraded until another teacher is assigned to that course.
 
