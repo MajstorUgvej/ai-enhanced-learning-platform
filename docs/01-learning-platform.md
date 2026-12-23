@@ -4,7 +4,7 @@
 >
 > **Business rules** are defined in detail in `business-rules.md`. This document summarizes them. **Where the two disagree, the business rules document wins.**
 >
-> **Status:** planning, technical review complete · **Last updated:** 19 December 2026 (Git workflow added, §16.9; technical review of sections 13–19 completed on 15 December 2026; sections 1–12 aligned with the Phase 1 business rules on 23 November 2026)
+> **Status:** planning, technical review complete · **Last updated:** 23 December 2026 (user model, §15; Git workflow added on 19 December 2026, §16.9; technical review of sections 13–19 completed on 15 December 2026; sections 1–12 aligned with the Phase 1 business rules on 23 November 2026)
 
 ---
 
@@ -100,6 +100,7 @@ This rule shapes the whole design:
   - the Admin upgrades accounts one step at a time (**Student → TA → Teacher**) and downgrades them one step at a time (**Teacher → TA → Student**),
   - a downgrade requires that the person holds no course role above the new account type.
 - Accounts are **deactivated, never deleted**.
+- Students and TAs can have an **index** (student index number, e.g. `RA122021`): optional, unique, only letters A–Z and digits, letters always uppercase. It is cleared when a TA becomes a teacher.
 
 ### 2.2 Course roles
 
@@ -450,7 +451,7 @@ When several rules match, the strongest route wins: **manual > flagged > individ
 
 ### 6.1 Anonymous grading
 
-Neither the AI nor human reviewers see student identities while grading. Names are revealed only after publishing. This reduces bias.
+Neither the AI nor human reviewers see student identities (name, email, index) while grading. Names are revealed only after publishing. This reduces bias.
 
 ### 6.2 Same test for everyone
 
@@ -640,14 +641,14 @@ Ideas discussed and deliberately left out of Phase 1 are listed in the business 
 | Area                       | Technology                                                                                                                            | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Backend language**       | Python                                                                                                                                | Strongest language of the developer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Web framework**          | **Django** + **Django REST Framework (DRF)**                                                                                          | Built for business-logic-heavy apps: ORM, migrations, permissions, and an **admin panel** that covers the whole Admin role with no React work (it must follow the rules in §13.2). DRF is the industry-standard Django API toolkit. Chosen over FastAPI (which the developer already knows) because the built-in ORM, migrations and admin panel save more time than learning Django costs                                                                                                                                          |
+| **Web framework**          | **Django 5.2 LTS** + **Django REST Framework (DRF)**                                                                                  | Built for business-logic-heavy apps: ORM, migrations, permissions, and an **admin panel** that covers the whole Admin role with no React work (it must follow the rules in §13.2). DRF is the industry-standard Django API toolkit. Chosen over FastAPI (which the developer already knows) because the built-in ORM, migrations and admin panel save more time than learning Django costs                                                                                                                                          |
 | **API schema**             | `drf-spectacular` (OpenAPI)                                                                                                           | Auto-documents the API (Swagger UI) and feeds the generated frontend client. Custom endpoints are annotated with `@extend_schema` so the schema stays accurate                                                                                                                                                                                                                                                                                                                                                                      |
 | **Database**               | PostgreSQL                                                                                                                            | Relational data with strong consistency: transactions, row locks for state transitions, unique and partial unique constraints that enforce business rules. JSONB columns for data that is read and written as one block                                                                                                                                                                                                                                                                                                             |
 | **Background worker**      | A **hand-written** Django management command (`run_worker`) that long-polls **Amazon SQS**. **No Celery**                             | Small, transparent and easy to explain. Same codebase and Docker image as the API, run as a separate Kubernetes Deployment                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **Scheduled jobs**         | Kubernetes **CronJob** (every minute, `concurrencyPolicy: Forbid`) running a Django management command                                | Opens/closes assessments, auto-submits, finalizes, sends reminders. Every job is idempotent                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **AI**                     | **Amazon Bedrock**, **Claude Haiku 5.5**, called in-region in **London (`eu-west-2`)** (§18.2)                                        | Managed LLM API inside AWS, pay per use (~$0.45 per 1,000 graded answers). IAM authentication through Pod Identity (no API key to leak). Data stays inside AWS and in the EU (§7). A small model is cheap and fast, and good enough for rubric-based grading (quality, incl. Serbian, is checked in the AI evaluation, §19.4)                                                                                                                                                                                                       |
 | **AI output validation**   | **Pydantic**                                                                                                                          | Strict schemas for AI responses. The model is asked to fill a JSON schema (Bedrock tool use); Pydantic is the second line of defense                                                                                                                                                                                                                                                                                                                                                                                                |
-| **Authentication**         | **Amazon Cognito** (OAuth2 / OIDC, JWT) for the React app; **Django username/password** for the Django admin panel                    | Managed login for teachers, TAs and students. Django keeps a local user linked by Cognito `sub`; account types and roles live in Django. Self-sign-up is disabled. When the Admin creates an account, Django also creates it in Cognito (`AdminCreateUser`, which emails a temporary password); deactivation disables it in both places, and Django rejects tokens of inactive users on every request. The **Admin account has no Cognito user**: it never uses the React app and logs in to the admin panel with a Django password |
+| **Authentication**         | **Amazon Cognito** (OAuth2 / OIDC, JWT) for the React app; **Django email/password** for the Django admin panel                    | Managed login for teachers, TAs and students. Django keeps a local user linked by Cognito `sub`; account types and roles live in Django. Self-sign-up is disabled. When the Admin creates an account, Django also creates it in Cognito (`AdminCreateUser`, which emails a temporary password); deactivation disables it in both places, and Django rejects tokens of inactive users on every request. The **Admin account has no Cognito user**: it never uses the React app and logs in to the admin panel with a Django password |
 | **File storage**           | Amazon S3 (pre-signed uploads)                                                                                                        | Course materials. The browser uploads directly to S3, so files never pass through the API pods                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Email**                  | Amazon SES (cloud), **Mailpit** (local)                                                                                               | Notifications. SES starts in sandbox mode (only verified recipients), which is enough for the demo with a few verified test addresses. Mailpit catches all local emails in a web inbox                                                                                                                                                                                                                                                                                                                                              |
 | **Frontend**               | **React + TypeScript + Vite**                                                                                                         | Industry standard. TypeScript makes the generated API client type-safe                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -923,13 +924,14 @@ Main tables (Django models). Fields are indicative; the constraints in §15.3 ar
 - **Make illegal states impossible to store.** Every business rule that can be expressed as a database constraint is enforced in PostgreSQL, not only in code (§15.3). Buggy code or two simultaneous requests can't break them.
 - **JSON for data that is read and written as one block** (snapshots, parameters); **columns and tables for anything that is filtered, joined or aggregated.** Short form: _suggestions are snapshots (JSON), grades are facts we query (tables)._
 - **All points are `DecimalField(max_digits=5, decimal_places=1)`** (exact, like money). Floats appear only inside the Pydantic AI schema; after rounding to 0.5 they are converted to `Decimal`.
-- **Custom user model** (`AUTH_USER_MODEL = "accounts.User"`) from the very first migration. Django's built-in user model can't be swapped later without painful migrations.
+- **Custom user model** (`AUTH_USER_MODEL = "accounts.User"`) from the very first migration. Django's built-in user model can't be swapped later without painful migrations. Login is by email; there is no username.
+- **Numeric IDs** (`BigAutoField`) in all tables.
 
 ### 15.1 Models
 
 | Model                     | Key fields                                                                                                                                                                                                                                                                                               |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **User**                  | Custom user model. `cognito_sub` (**nullable, unique**: the Admin has no Cognito user), `email`, `display_name`, `account_type` (admin / student / ta / teacher), `is_active`                                                                                                                            |
+| **User**                  | Custom user model. `cognito_sub` (**nullable, unique**: the Admin has no Cognito user), `email`, `password` (hash; usable only for the Admin), `first_name`, `last_name`, `index` (nullable), `account_type` (admin / student / ta / teacher), `is_active`, `created_at`. `is_staff` is calculated: true only for the Admin                                                                                                                            |
 | **Subject**               | `name`, `language` (sr / en)                                                                                                                                                                                                                                                                             |
 | **Topic**                 | `subject`, `name`                                                                                                                                                                                                                                                                                        |
 | **Course**                | `subject`, `title`, `term`, `state` (active / archived), `join_code`, `join_enabled`, `created_by`                                                                                                                                                                                                       |
@@ -1009,6 +1011,12 @@ Business rules enforced by the database. Each row is also a test case.
 | Unique topic names within a subject                               | `UNIQUE (subject, name)` on `Topic`                                                      |
 | Unique join codes                                                 | `UNIQUE (join_code)` on `Course`                                                         |
 | One local user per Cognito user                                   | `UNIQUE (cognito_sub)` on `User` (NULL allowed for the Admin)                            |
+| One account per email, whatever the letter case                   | `UNIQUE (email)` and `CHECK (email = lower(email))` on `User`                            |
+| Only the Admin has a Django password; everyone else uses Cognito  | `CHECK`: a non-admin `password` starts with `!` (unusable); an Admin has no `cognito_sub` |
+| Only the Admin can be a superuser                                 | `CHECK` on `User`                                                                        |
+| Only known account types                                          | `CHECK (account_type IN (…))` on `User`                                                  |
+| Only students and TAs have an index, in the right format          | `UNIQUE (index)` and two `CHECK`s on `User`: account type, and `^[A-Z0-9]+$`             |
+| No empty text instead of a missing Cognito ID                     | `CHECK (cognito_sub <> '')` on `User`                                                    |
 | Points are never negative                                         | `CHECK (points >= 0)` on score columns (the per-criterion maximum is checked in code)    |
 | The audit log is append-only                                      | trigger rejecting `UPDATE` / `DELETE` on `AuditLog`                                      |
 
@@ -1016,7 +1024,7 @@ Business rules enforced by the database. Each row is also a test case.
 
 | #   | Decision                                                                                                               |
 | --- | ---------------------------------------------------------------------------------------------------------------------- |
-| F1  | **Custom user model** from the first migration; `cognito_sub` nullable + unique                                        |
+| F1  | **Custom user model** from the first migration; `cognito_sub` nullable + unique; login by email, `first_name` + `last_name`, `index`, numeric IDs (23 December 2026)                                      |
 | F2  | Question versioning with a **`lineage`** field and `UNIQUE (lineage, version)`                                         |
 | F3  | All points stored as **`DecimalField`** (one decimal place); floats only in the Pydantic AI schema                     |
 | F4  | Final per-criterion points in a relational **`GradeCriterionScore`** table; suggestions keep JSON snapshots            |
@@ -1082,7 +1090,7 @@ ai-enhanced-learning-platform/
 │   └── adr/                      # architecture decision records
 ├── CHANGELOG.md                  # user-facing changes, Keep a Changelog + SemVer (§16.7)
 ├── LICENSE                       # MIT
-├── setup.sh                      # prepares a new PC: tools, commit checks, .env (§16.6)
+├── setup.sh                      # prepares a new PC: tools, packages, commit checks, .env (§16.6)
 ├── Makefile                      # make setup / dev / test / lint / schema / migrate / seed
 ├── .pre-commit-config.yaml       # ruff, gitleaks and small file checks before every commit
 ├── .python-version, .nvmrc       # Python and Node.js versions (§17.1)
@@ -1159,7 +1167,7 @@ apps/<app>/
 ### 16.6 Documentation and root tooling
 
 - **`docs/adr/`**: one Architecture Decision Record (context, options, decision, consequences) for each of the ~10–12 big decisions of the technical review (G8). They double as the thesis chapter on design decisions.
-- **`setup.sh`**: prepares a new PC (Ubuntu, also in WSL, or Linux Mint): installs the tools, runs `make setup`, creates `.env` if it is missing. It only checks Docker and doesn't install it. Every new tool the project needs is added here.
+- **`setup.sh`**: prepares a new PC (Ubuntu, also in WSL, or Linux Mint): installs the tools and the backend packages, runs `make setup`, creates `.env` if it is missing and otherwise names the variables it lacks. It only checks Docker and doesn't install it. Every new tool the project needs is added here.
 - **`Makefile`**: `make setup` (connects pre-commit to Git, once per PC), `make up`, `make down`, `make dev`, `make test`, `make lint`, `make schema`, `make migrate`, `make seed`.
 - **`.pre-commit-config.yaml`**: before every commit, ruff, **gitleaks** (secret scanner) and five small checks run: trailing spaces, newline at the end of a file, valid YAML, merge conflict markers, files over 1 MB (G9).
 - **`.env.example`**: every environment variable with safe example values; the real `.env` is git-ignored.
@@ -1243,7 +1251,7 @@ apps/<app>/
 - **Memory limit** for the whole WSL2 VM in `C:\Users\<user>\.wslconfig` (`memory=8GB`, `processors=4`). With the WSL2 backend, Docker Desktop's memory slider does not apply.
 - **Memory budget:** run either the daily compose setup **or** the `kind` cluster, not both; run Prometheus + Grafana only when working on monitoring.
 - **`.gitattributes`** with `* text=auto eol=lf`, so Windows line endings can never break shell scripts inside Linux images.
-- **Versions** (22 December 2026): **Python 3.14**, installed by `uv` from `.python-version`; **Node.js 24**, installed by `nvm` from `.nvmrc`. CI and the Docker image use the same versions.
+- **Versions** (22 December 2026): **Python 3.14**, installed by `uv` from `.python-version`; **Node.js 24**, installed by `nvm` from `.nvmrc`; **Django 5.2 LTS** (23 December 2026; security fixes until April 2028). CI and the Docker image use the same versions.
 
 ### 17.2 Local services (H2, H3)
 
@@ -1268,7 +1276,7 @@ apps/<app>/
 - **The application runs natively in WSL:** Django with `uv`, Vite with `npm`. The VS Code debugger works directly, and there are no image rebuilds.
 - **Two commands:**
   - `make up`: `docker compose up -d --wait` (infrastructure; returns when it is ready; `make down` stops it),
-  - `make dev`: runs api, worker, scheduler (loop) and Vite together with **honcho** from a `Procfile`, with one combined log.
+  - `make dev`: runs api, worker, scheduler (loop) and Vite together with **honcho** from a `Procfile`, with one combined log. Until there is a second process, it runs only Django.
 - **Vite's dev proxy** forwards `/api` to Django, so locally (as in the cloud, §14.1) the browser talks to a single origin and no CORS configuration is needed.
 - The real Docker image is built in CI on every push and runs in `kind` (milestone M7, §19.2); daily work optimizes for speed, `kind` and CI for realism.
 
