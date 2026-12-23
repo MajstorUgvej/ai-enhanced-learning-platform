@@ -17,5 +17,28 @@ services:
       timeout: 3s
       retries: 10
 
+  # Local stand-in for Amazon SQS
+  elasticmq:
+    image: softwaremill/elasticmq-native:1.7.1
+    ports:
+      - "127.0.0.1:9324:9324"
+    volumes:
+      - ./docker/elasticmq.conf:/opt/elasticmq.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9324/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  elasticmq-ui:
+    image: softwaremill/elasticmq-ui:1.7.1
+    environment:
+      SQS_ENDPOINT: http://elasticmq:9324
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      elasticmq:
+        condition: service_healthy
+
 volumes:
   postgres-data:
