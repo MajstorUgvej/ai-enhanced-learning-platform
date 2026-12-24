@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down dev migrate test lint
+.PHONY: help setup up down dev migrate seed test lint
 
 help: ## Show all commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -18,6 +18,9 @@ dev: ## Start the app at http://localhost:8000 (needs make up)
 
 migrate: ## Update the database tables
 	cd backend && uv run python manage.py migrate
+
+seed: ## Add the sample data that is missing
+	cd backend && uv run python manage.py seed_demo
 
 test: ## Run the backend tests (needs make up)
 	cd backend && uv run pytest
