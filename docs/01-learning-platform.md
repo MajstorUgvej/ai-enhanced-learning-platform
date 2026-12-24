@@ -1061,7 +1061,8 @@ ai-enhanced-learning-platform/
 │   │   ├── appeals/              # Appeal
 │   │   ├── notifications/        # Notification outbox, send_pending_emails
 │   │   ├── analytics/            # class analytics + admin AI dashboard. No tables (reads only)
-│   │   └── audit/                # AuditLog + append-only trigger migration
+│   │   ├── audit/                # AuditLog + append-only trigger migration
+│   │   └── demo_data/            # seed_demo: sample data (§17.6). No tables
 │   ├── prompts/
 │   │   ├── grading/              # one file per version, e.g. v3.md
 │   │   └── generation/
@@ -1102,7 +1103,7 @@ ai-enhanced-learning-platform/
 ### 16.2 Backend: Django apps as domain modules
 
 - A Django **app** is a code module (a Python package in `INSTALLED_APPS`), not a separate program or database. Our apps are **domain modules** of one **modular monolith**: one deployable application and **one PostgreSQL database**, with tables named `<app>_<model>` and normal foreign keys across apps.
-- **Which table goes where:** an app owns the tables its services write; foreign keys point backwards along the dependency chain; things that change together stay together. `analytics` and `core` have no tables.
+- **Which table goes where:** an app owns the tables its services write; foreign keys point backwards along the dependency chain; things that change together stay together. `analytics`, `core` and `demo_data` have no tables.
 - **Answer's grading fields** (`ai_attempts`, `review_route`, `grading_status`, `ai_pending_since`, …) stay on `Answer` in `assessments`, with the rule that **only `grading` services write them** (G11).
 
 **Layout of one app** (G1):
@@ -1133,6 +1134,7 @@ apps/<app>/
   ```
   accounts ◄── courses ◄── questions ◄── assessments ◄── grading ◄── appeals
   audit · notifications · core   ← used by everyone, depend on no domain app
+  demo_data                      → may use every app, used by none
   ```
 
   When an app must trigger work in an app further down the chain (e.g. closing an assessment starts grading), it **sends a queue message type** (`"grade_answer"`) and the other app **registers a handler** for it, so no import goes the wrong way (G2).
@@ -1312,7 +1314,7 @@ The markers mean nothing to `BedrockGrader`.
 
 ### 17.6 Seed data (H7)
 
-`make seed` runs the `seed_demo` management command, which creates:
+`make seed` runs the `seed_demo` management command (app `demo_data`). It grows with each milestone; **so far it creates only the users**. The complete list:
 
 - the Admin, 2 teachers, 1 TA (with both permissions) and ~30 students,
 - a subject with topics, and a course with a join code,
@@ -1320,7 +1322,10 @@ The markers mean nothing to `BedrockGrader`.
 - assessments in different states (DRAFT, SCHEDULED, OPEN, IN_REVIEW with answers in every routing group, PUBLISHED with an open appeal, FINALIZED),
 - a sample lecture PDF.
 
-It is used locally, in `kind`, in EKS at the start of every cloud session, and for the demo video. It **refuses to run in production** (a settings check).
+- **Safe to run again:** it adds only what is missing and never changes existing data. All or nothing: if one part fails, nothing is saved.
+- **Users** have fixed names and `@example.com` emails. Special cases on purpose: two students with the same name, `student29` without an index, `student30` deactivated.
+- **The Admin** is `admin@example.com`, with the password from `DEMO_ADMIN_PASSWORD`.
+- It is used locally, in `kind`, in EKS at the start of every cloud session, and for the demo video. It **refuses to run in production**: `ALLOW_DEMO_SEED` is on only in the local settings.
 
 ### 17.7 AWS access and tests (H8, H9)
 

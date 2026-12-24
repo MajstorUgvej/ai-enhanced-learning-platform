@@ -20,23 +20,23 @@ The setup script is for Linux (Ubuntu and Linux Mint). On Windows, run it in a W
    ./setup.sh
    ```
 
-3. Open a new terminal in the project folder, then start the services, create the database tables and create your Admin account:
+3. Open a new terminal in the project folder, then start the services, create the database tables and add sample data:
 
    ```bash
    make up
    make migrate
-   (cd backend && uv run python manage.py createsuperuser)
+   make seed
    ```
 
 The script installs the tools and the backend packages, connects the commit checks to Git, creates `.env` and checks that Docker works. It is safe to run again: it skips what is already there.
 
-After pulling new code, run `./setup.sh` and `make migrate` again. The script names any variables your `.env` is missing.
+After pulling new code, run `./setup.sh`. The script names any variables your `.env` is missing and what to run next.
 
 Run `make` to see all commands.
 
 ### Running the app
 
-With the services running (`make up`), `make dev` starts Django. The admin panel is at <http://localhost:8000/admin/>; log in with your Admin email and password.
+With the services running (`make up`), `make dev` starts Django. The admin panel is at <http://localhost:8000/admin/>; log in as `admin@example.com` with the password from `DEMO_ADMIN_PASSWORD` in `.env`. `make seed` uses that password only when it creates the account; later, change it in the admin panel.
 
 `make test` runs the backend tests on a separate temporary database.
 
