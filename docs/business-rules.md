@@ -58,7 +58,9 @@
 - There is **no self-registration**. The app only offers login and logout. **Every account is created by the Admin.**
 - Accounts are **never deleted**, only **deactivated** `[D2.7]`. A deactivated user cannot log in, and all their data and past decisions are kept.
 - A **student** or **TA** can have an **index** (student index number, e.g. `RA122021`):
-  - it is optional, and no two accounts can have the same one,
+  - it is optional, because some students may not have one (e.g. exchange students),
+  - when the Admin creates a student without an index, the admin panel shows a warning and asks for confirmation, but does not block it,
+  - no two accounts can have the same one,
   - it contains only letters A–Z and digits, and letters are always uppercase,
   - it is part of the student's identity, so it is hidden during anonymous grading and never sent to the AI.
 
