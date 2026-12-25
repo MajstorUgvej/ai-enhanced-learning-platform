@@ -1170,7 +1170,7 @@ apps/<app>/
 
 - **`docs/adr/`**: one Architecture Decision Record (context, options, decision, consequences) for each of the ~10–12 big decisions (G8). They are chosen and written at the end of each milestone, before its release (23 December 2026), and must be understandable without this specification. They double as the thesis chapter on design decisions.
 - **`setup.sh`**: prepares a new PC (Ubuntu, also in WSL, or Linux Mint): installs the tools and the backend packages, runs `make setup`, creates `.env` if it is missing and otherwise names the variables it lacks. It only checks Docker and doesn't install it. Every new tool the project needs is added here.
-- **`Makefile`**: `make setup` (connects pre-commit to Git, once per PC), `make up`, `make down`, `make dev`, `make test`, `make lint`, `make schema`, `make migrate`, `make seed`.
+- **`Makefile`**: `make setup` (connects pre-commit to Git, once per PC), `make up`, `make down`, `make wipe`, `make dev`, `make test`, `make lint`, `make schema`, `make migrate`, `make seed`.
 - **`.pre-commit-config.yaml`**: before every commit, ruff, **gitleaks** (secret scanner) and five small checks run: trailing spaces, newline at the end of a file, valid YAML, merge conflict markers, files over 1 MB (G9).
 - **`.env.example`**: every environment variable with safe example values; the real `.env` is git-ignored.
 
