@@ -18,6 +18,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "apps.accounts",
+    "apps.demo_data",
 ]
 
 MIDDLEWARE = [
@@ -77,3 +78,7 @@ USE_TZ = True
 TIME_ZONE = "Europe/Belgrade"
 
 STATIC_URL = "/static/"
+
+# Sample data (seed_demo): off unless an environment turns it on
+ALLOW_DEMO_SEED = False
+DEMO_ADMIN_PASSWORD = env("DEMO_ADMIN_PASSWORD", default="")

@@ -10,3 +10,5 @@ environ.Env.read_env(Path(__file__).resolve().parents[3] / ".env")
 from .base import *
 
 DEBUG = True
+
+ALLOW_DEMO_SEED = True
