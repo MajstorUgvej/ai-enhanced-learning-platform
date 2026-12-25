@@ -51,7 +51,7 @@ With the services running (`make up`), `make dev` starts Django. The admin panel
 | mock-oauth2-server (login) | <http://localhost:8080/default/debugger> (test page) | Amazon Cognito |
 | Mailpit (email) | `localhost:1025` (SMTP), inbox at <http://localhost:8025> | Amazon SES |
 
-`make down` keeps the database but deletes queue messages and emails. To erase the database too, run `docker compose down -v`; then repeat step 3 of the setup.
+`make down` keeps the database but deletes queue messages and emails. To erase the database too, run `make wipe`; then repeat step 3 of the setup.
 
 ### Documentation
 
