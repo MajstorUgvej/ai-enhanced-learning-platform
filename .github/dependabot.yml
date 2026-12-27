@@ -1,0 +1,10 @@
+# Proposes newer versions of the actions in .github/workflows
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions: # all updates in one pull request
+        patterns: ["*"]
