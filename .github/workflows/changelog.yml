@@ -1,0 +1,26 @@
+name: Changelog
+
+# Separate from ci.yml: there it would be skipped on every push, and GitHub counts skipped as passed
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that [Unreleased] is empty
+        run: |
+          entries=$(awk '/^## / { inside = /^## \[Unreleased\]/ } inside && /^[-*] /' CHANGELOG.md)
+          if [ -n "$entries" ]; then
+            echo "::error file=CHANGELOG.md::Move these entries from [Unreleased] to a new version first"
+            echo "$entries"
+            exit 1
+          fi

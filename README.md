@@ -1,5 +1,7 @@
 # ai-enhanced-learning-platform
 
+[![CI](https://github.com/MajstorUgvej/ai-enhanced-learning-platform/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/MajstorUgvej/ai-enhanced-learning-platform/actions/workflows/ci.yml?query=branch%3Adevelop)
+
 A learning platform for university courses with open-question tests. AI drafts questions from the course material and suggests a grade with feedback for every answer. Teachers approve everything before students see it.
 
 **Status:** in development.
@@ -39,6 +41,8 @@ Run `make` to see all commands.
 With the services running (`make up`), `make dev` starts Django. The admin panel is at <http://localhost:8000/admin/>; log in as `admin@example.com` with the password from `DEMO_ADMIN_PASSWORD` in `.env`. `make seed` uses that password only when it creates the account; later, change it in the admin panel.
 
 `make test` runs the backend tests on a separate temporary database.
+
+GitHub checks every push: code style and secrets (`lint`), tests (`test`) and the Docker image (`image`). A pull request can be merged only when all checks are green.
 
 ### Local services
 
