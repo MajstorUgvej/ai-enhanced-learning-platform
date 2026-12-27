@@ -1,0 +1,17 @@
+# Secrets and local settings
+**/.env
+**/.env.*
+
+# Generated files
+.venv
+staticfiles
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.coverage
+htmlcov
+
+# Not needed to run the app
+**/tests
+Dockerfile
+.dockerignore

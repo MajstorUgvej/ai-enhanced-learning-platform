@@ -8,3 +8,6 @@ threads = 4
 
 # Print every request to the console
 accesslog = "-"
+
+# A tool for managing gunicorn while it runs. We don't use it; Kubernetes replaces containers
+control_socket_disable = True
